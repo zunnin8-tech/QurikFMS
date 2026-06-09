@@ -23,6 +23,9 @@ export default function AuthCallback() {
     (async () => {
       try {
         const res = await api.post("/auth/session", { session_id: sessionId });
+        if (res.data.session_token) {
+          localStorage.setItem("session_token", res.data.session_token);
+        }
         setUser(res.data.user);
         window.history.replaceState({}, "", "/dashboard");
         navigate("/dashboard", { replace: true });

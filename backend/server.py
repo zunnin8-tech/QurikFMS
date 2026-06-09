@@ -44,31 +44,40 @@ def clean(doc: dict) -> dict:
 # Auth
 # ---------------------------------------------------------------------------
 
-async def get_current_user(request: Request) -> dict:
-    token = request.cookies.get("session_token")
+async def _resolve_session(token: str):
+    """Return the user for a token if its session is valid and unexpired, else None."""
     if not token:
-        auth = request.headers.get("Authorization", "")
-        if auth.startswith("Bearer "):
-            token = auth[7:]
-    if not token:
-        raise HTTPException(status_code=401, detail="Not authenticated")
-
+        return None
     session = await db.user_sessions.find_one({"session_token": token}, {"_id": 0})
     if not session:
-        raise HTTPException(status_code=401, detail="Invalid session")
-
+        return None
     expires_at = session["expires_at"]
     if isinstance(expires_at, str):
         expires_at = datetime.fromisoformat(expires_at)
     if expires_at.tzinfo is None:
         expires_at = expires_at.replace(tzinfo=timezone.utc)
     if expires_at < datetime.now(timezone.utc):
-        raise HTTPException(status_code=401, detail="Session expired")
+        return None
+    return await db.users.find_one({"user_id": session["user_id"]}, {"_id": 0})
 
-    user = await db.users.find_one({"user_id": session["user_id"]}, {"_id": 0})
-    if not user:
-        raise HTTPException(status_code=401, detail="User not found")
-    return user
+
+async def get_current_user(request: Request) -> dict:
+    # Gather both possible tokens. Try the Bearer header first (explicitly sent
+    # by our SPA), then the cookie. This way a stale/invalid cookie never blocks
+    # a valid Bearer token, and vice-versa.
+    auth = request.headers.get("Authorization", "")
+    header_token = auth[7:] if auth.startswith("Bearer ") else None
+    cookie_token = request.cookies.get("session_token")
+
+    if not header_token and not cookie_token:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+
+    for token in (header_token, cookie_token):
+        user = await _resolve_session(token)
+        if user:
+            return user
+
+    raise HTTPException(status_code=401, detail="Invalid or expired session")
 
 
 def require_roles(*roles):

@@ -34,6 +34,7 @@ export const AuthProvider = ({ children }) => {
     } catch {
       /* ignore */
     }
+    localStorage.removeItem("session_token");
     setUser(null);
     window.location.href = "/";
   };
