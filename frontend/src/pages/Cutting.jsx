@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import api from "../lib/api";
 import PageHeader from "../components/PageHeader";
 import { Spinner, EmptyState } from "../components/States";
-import { Modal, Field, Input, Select, Btn } from "../components/Kit";
+import { Modal, Field, Input, Select, Btn, RowActions } from "../components/Kit";
 import { fmtNum, fmtDate, todayStr } from "../lib/format";
 import { Plus, Scissors } from "lucide-react";
 
@@ -23,6 +23,12 @@ export default function Cutting() {
   const create = useMutation({
     mutationFn: async (p) => (await api.post("/cutting", p)).data,
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["cutting"] }); qc.invalidateQueries({ queryKey: ["dashboard"] }); toast.success("Cutting added — fabric stock updated"); setOpen(false); },
+    onError: (e) => toast.error(e.response?.data?.detail || "Failed"),
+  });
+
+  const del = useMutation({
+    mutationFn: async (id) => (await api.delete(`/cutting/${id}`)).data,
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["cutting"] }); qc.invalidateQueries({ queryKey: ["dashboard"] }); toast.success("Cutting deleted — stock restored"); },
     onError: (e) => toast.error(e.response?.data?.detail || "Failed"),
   });
 
@@ -45,7 +51,7 @@ export default function Cutting() {
         <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-sm">
           <table className="w-full text-sm">
             <thead><tr className="bg-slate-50 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              {["Lot", "Master", "Fabric", "Pieces", "Fabric Used", "Date"].map((c) => <th key={c} className="py-3 px-4">{c}</th>)}
+              {["Lot", "Master", "Fabric", "Pieces", "Fabric Used", "Date", ""].map((c) => <th key={c} className="py-3 px-4">{c}</th>)}
             </tr></thead>
             <tbody>
               {rows.map((c) => (
@@ -56,6 +62,7 @@ export default function Cutting() {
                   <td className="py-3 px-4 font-bold text-slate-900">{fmtNum(c.total_pieces)}</td>
                   <td className="py-3 px-4 text-slate-600">{fmtNum(c.fabric_consumed)} yds</td>
                   <td className="py-3 px-4 text-slate-500">{fmtDate(c.date || c.created_at)}</td>
+                  <td className="py-3 px-4"><RowActions testId={`cutting-${c.id}`} onDelete={() => window.confirm("Delete this cutting record? Fabric stock will be restored.") && del.mutate(c.id)} /></td>
                 </tr>
               ))}
             </tbody>

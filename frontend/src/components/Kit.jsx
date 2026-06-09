@@ -1,4 +1,23 @@
-import { X } from "lucide-react";
+import { X, Pencil, Trash2 } from "lucide-react";
+
+export function RowActions({ onEdit, onDelete, testId }) {
+  return (
+    <div className="flex items-center gap-1">
+      {onEdit && (
+        <button data-testid={testId ? `edit-${testId}` : undefined} onClick={onEdit} title="Edit"
+          className="p-1.5 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
+          <Pencil className="h-4 w-4" />
+        </button>
+      )}
+      {onDelete && (
+        <button data-testid={testId ? `delete-${testId}` : undefined} onClick={onDelete} title="Delete"
+          className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors">
+          <Trash2 className="h-4 w-4" />
+        </button>
+      )}
+    </div>
+  );
+}
 
 export function Modal({ open, onClose, title, children, footer, wide }) {
   if (!open) return null;

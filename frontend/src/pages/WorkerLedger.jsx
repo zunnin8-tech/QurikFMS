@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import api from "../lib/api";
 import StatCard from "../components/StatCard";
 import { Spinner, EmptyState } from "../components/States";
-import { Modal, Field, Input, Select, Btn, Badge } from "../components/Kit";
+import { Modal, Field, Input, Select, Btn, Badge, RowActions } from "../components/Kit";
 import { fmtPKR, fmtDate, todayStr } from "../lib/format";
 import { ArrowLeft, Plus, TrendingUp, TrendingDown, Wallet } from "lucide-react";
 
@@ -57,7 +57,7 @@ export default function WorkerLedger() {
         <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-sm">
           <table className="w-full text-sm">
             <thead><tr className="bg-slate-50 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              {["Date", "Type", "Category", "Note", "Credit", "Debit"].map((c) => <th key={c} className="py-3 px-4">{c}</th>)}
+              {["Date", "Type", "Category", "Note", "Credit", "Debit", ""].map((c) => <th key={c} className="py-3 px-4">{c}</th>)}
             </tr></thead>
             <tbody>
               {d.entries.map((e) => (
@@ -68,6 +68,10 @@ export default function WorkerLedger() {
                   <td className="py-3 px-4 text-slate-500">{e.note || "—"}</td>
                   <td className="py-3 px-4 font-bold text-emerald-600">{e.type === "credit" ? fmtPKR(e.amount) : "—"}</td>
                   <td className="py-3 px-4 font-bold text-amber-600">{e.type === "debit" ? fmtPKR(e.amount) : "—"}</td>
+                  <td className="py-3 px-4">
+                    {e.ref_id ? <span className="text-[10px] font-bold uppercase text-slate-300" title="Auto from stitching — edit in Stitching">Auto</span>
+                      : <RowActions testId={`ledger-${e.id}`} onDelete={() => window.confirm("Delete this ledger entry?") && del.mutate(e.id)} />}
+                  </td>
                 </tr>
               ))}
             </tbody>

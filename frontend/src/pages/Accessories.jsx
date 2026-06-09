@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import api from "../lib/api";
 import PageHeader from "../components/PageHeader";
 import { Spinner, EmptyState } from "../components/States";
-import { Modal, Field, Input, Select, Btn, Badge } from "../components/Kit";
+import { Modal, Field, Input, Select, Btn, Badge, RowActions } from "../components/Kit";
 import { fmtNum } from "../lib/format";
 import { Plus, Package, ArrowUpRight, ArrowDownRight } from "lucide-react";
 
@@ -28,6 +28,12 @@ export default function Accessories() {
   const addTxn = useMutation({
     mutationFn: async ({ id, p }) => (await api.post(`/accessories/${id}/txn`, p)).data,
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["accessories"] }); toast.success("Stock updated"); setTxn(null); setTf({ txn_type: "purchase", quantity: "", rate: "", note: "" }); },
+    onError: (e) => toast.error(e.response?.data?.detail || "Failed"),
+  });
+
+  const del = useMutation({
+    mutationFn: async (id) => (await api.delete(`/accessories/${id}`)).data,
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["accessories"] }); toast.success("Accessory deleted"); },
     onError: (e) => toast.error(e.response?.data?.detail || "Failed"),
   });
 

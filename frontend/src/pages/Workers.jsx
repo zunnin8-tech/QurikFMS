@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import api from "../lib/api";
 import PageHeader from "../components/PageHeader";
 import { Spinner, EmptyState } from "../components/States";
-import { Modal, Field, Input, Select, Btn, Badge } from "../components/Kit";
+import { Modal, Field, Input, Select, Btn, Badge, RowActions } from "../components/Kit";
 import { fmtDate } from "../lib/format";
 import { Plus, Users as UsersIcon, Search, Wallet } from "lucide-react";
 
@@ -29,6 +29,12 @@ export default function Workers() {
 
   const close = () => { setOpen(false); setEditing(null); setF(blank); };
   const openEdit = (w) => { setEditing(w.id); setF({ ...blank, ...w }); setOpen(true); };
+
+  const del = useMutation({
+    mutationFn: async (id) => (await api.delete(`/workers/${id}`)).data,
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["workers"] }); qc.invalidateQueries({ queryKey: ["payroll"] }); toast.success("Worker deleted"); },
+    onError: (e) => toast.error(e.response?.data?.detail || "Failed"),
+  });
 
   return (
     <div>
@@ -58,9 +64,9 @@ export default function Workers() {
                   <td className="py-3 px-4 text-slate-500">{w.joining_date ? fmtDate(w.joining_date) : "—"}</td>
                   <td className="py-3 px-4"><Badge color={w.active ? "emerald" : "slate"}>{w.active ? "Active" : "Inactive"}</Badge></td>
                   <td className="py-3 px-4">
-                    <div className="flex gap-2">
-                      <Link to={`/payroll/${w.id}`} className="text-indigo-600 hover:text-indigo-700" title="Ledger"><Wallet className="h-4 w-4" /></Link>
-                      <button onClick={() => openEdit(w)} className="text-slate-400 hover:text-slate-700 text-xs font-bold">Edit</button>
+                    <div className="flex items-center gap-1">
+                      <Link to={`/payroll/${w.id}`} className="p-1.5 rounded-md text-indigo-600 hover:bg-indigo-50" title="Ledger"><Wallet className="h-4 w-4" /></Link>
+                      <RowActions testId={`worker-${w.id}`} onEdit={() => openEdit(w)} onDelete={() => window.confirm(`Delete worker "${w.name}"? This cannot be undone.`) && del.mutate(w.id)} />
                     </div>
                   </td>
                 </tr>

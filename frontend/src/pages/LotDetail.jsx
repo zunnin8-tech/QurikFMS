@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import api from "../lib/api";
 import LotTimeline from "../components/LotTimeline";
 import { Spinner } from "../components/States";
-import { Modal, Field, Input, Select, Btn, Badge } from "../components/Kit";
+import { Modal, Field, Input, Select, Btn, Badge, RowActions } from "../components/Kit";
 import { fmtNum, fmtDate, todayStr } from "../lib/format";
 import { ArrowLeft, Plus, Scissors, Brush, Sparkles, Wind, Truck } from "lucide-react";
 
@@ -58,6 +58,17 @@ export default function LotDetail() {
     qc.invalidateQueries({ queryKey: ["dashboard"] });
   };
 
+  const delEntry = async (endpoint, entryId, label) => {
+    if (!window.confirm(`Delete this ${label} entry?`)) return;
+    try {
+      await api.delete(`/${endpoint}/${entryId}`);
+      toast.success(`${label} deleted`);
+      refresh();
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Failed");
+    }
+  };
+
   if (isLoading) return <Spinner />;
   if (!lot) return <p>Lot not found</p>;
 
@@ -83,7 +94,7 @@ export default function LotDetail() {
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <Section title="Cutting" icon={Scissors} addLabel="Add Cutting" onAdd={() => setModal("cutting")} testId="section-cutting">
           <Table
-            cols={["Master", "Pieces", "Fabric Used", "Date"]}
+            cols={["Master", "Pieces", "Fabric Used", "Date", ""]}
             rows={lot.cutting}
             render={(c) => (
               <tr key={c.id} className="border-b border-slate-50">
@@ -91,6 +102,7 @@ export default function LotDetail() {
                 <td className="py-2 pr-4 font-bold text-slate-900">{fmtNum(c.total_pieces)}</td>
                 <td className="py-2 pr-4 text-slate-600">{fmtNum(c.fabric_consumed)} yds</td>
                 <td className="py-2 pr-4 text-slate-500">{fmtDate(c.date || c.created_at)}</td>
+                <td className="py-2 pr-4"><RowActions onDelete={() => delEntry("cutting", c.id, "cutting")} /></td>
               </tr>
             )}
           />
@@ -98,7 +110,7 @@ export default function LotDetail() {
 
         <Section title="Embroidery" icon={Brush} addLabel="Add Record" onAdd={() => setModal("embroidery")} testId="section-embroidery">
           <Table
-            cols={["Vendor", "Sent", "Received", "Rejected", "Date"]}
+            cols={["Vendor", "Sent", "Received", "Rejected", "Date", ""]}
             rows={lot.embroidery}
             render={(e) => (
               <tr key={e.id} className="border-b border-slate-50">
@@ -107,6 +119,7 @@ export default function LotDetail() {
                 <td className="py-2 pr-4 font-bold text-slate-900">{fmtNum(e.received_qty)}</td>
                 <td className="py-2 pr-4 text-rose-600 font-semibold">{fmtNum(e.rejected_qty)}</td>
                 <td className="py-2 pr-4 text-slate-500">{fmtDate(e.date || e.created_at)}</td>
+                <td className="py-2 pr-4"><RowActions onDelete={() => delEntry("embroidery", e.id, "embroidery")} /></td>
               </tr>
             )}
           />
@@ -114,7 +127,7 @@ export default function LotDetail() {
 
         <Section title="Stitching" icon={Sparkles} addLabel="Add Stitching" onAdd={() => setModal("stitching")} testId="section-stitching">
           <Table
-            cols={["Worker", "Done", "Rejected", "Rate", "Earnings"]}
+            cols={["Worker", "Done", "Rejected", "Rate", "Earnings", ""]}
             rows={lot.stitching}
             render={(s) => (
               <tr key={s.id} className="border-b border-slate-50">
@@ -123,6 +136,7 @@ export default function LotDetail() {
                 <td className="py-2 pr-4 text-rose-600 font-semibold">{fmtNum(s.rejected_qty)}</td>
                 <td className="py-2 pr-4 text-slate-600">Rs.{fmtNum(s.piece_rate)}</td>
                 <td className="py-2 pr-4 font-bold text-emerald-600">Rs.{fmtNum(s.earnings)}</td>
+                <td className="py-2 pr-4"><RowActions onDelete={() => delEntry("stitching", s.id, "stitching")} /></td>
               </tr>
             )}
           />
@@ -130,7 +144,7 @@ export default function LotDetail() {
 
         <Section title="Clipping & Packing" icon={Wind} addLabel="Add Stage" onAdd={() => setModal("stage")} testId="section-stage">
           <Table
-            cols={["Stage", "Received", "Completed", "Rejected", "Date"]}
+            cols={["Stage", "Received", "Completed", "Rejected", "Date", ""]}
             rows={lot.stages}
             render={(s) => (
               <tr key={s.id} className="border-b border-slate-50">
@@ -139,6 +153,7 @@ export default function LotDetail() {
                 <td className="py-2 pr-4 font-bold text-slate-900">{fmtNum(s.completed_qty)}</td>
                 <td className="py-2 pr-4 text-rose-600 font-semibold">{fmtNum(s.rejected_qty)}</td>
                 <td className="py-2 pr-4 text-slate-500">{fmtDate(s.date || s.created_at)}</td>
+                <td className="py-2 pr-4"><RowActions onDelete={() => delEntry("stages", s.id, "stage")} /></td>
               </tr>
             )}
           />
@@ -146,7 +161,7 @@ export default function LotDetail() {
 
         <Section title="Dispatch" icon={Truck} addLabel="Add Dispatch" onAdd={() => setModal("dispatch")} testId="section-dispatch">
           <Table
-            cols={["Customer", "Qty", "Method", "Date"]}
+            cols={["Customer", "Qty", "Method", "Date", ""]}
             rows={lot.dispatch}
             render={(d) => (
               <tr key={d.id} className="border-b border-slate-50">
@@ -154,6 +169,7 @@ export default function LotDetail() {
                 <td className="py-2 pr-4 font-bold text-slate-900">{fmtNum(d.quantity)}</td>
                 <td className="py-2 pr-4"><Badge>{d.method}</Badge></td>
                 <td className="py-2 pr-4 text-slate-500">{fmtDate(d.date || d.created_at)}</td>
+                <td className="py-2 pr-4"><RowActions onDelete={() => delEntry("dispatch", d.id, "dispatch")} /></td>
               </tr>
             )}
           />

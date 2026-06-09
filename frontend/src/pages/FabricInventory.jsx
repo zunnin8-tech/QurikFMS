@@ -5,34 +5,45 @@ import api from "../lib/api";
 import PageHeader from "../components/PageHeader";
 import StatCard from "../components/StatCard";
 import { Spinner, EmptyState } from "../components/States";
-import { Modal, Field, Input, Btn, Badge } from "../components/Kit";
+import { Modal, Field, Input, Btn, Badge, RowActions } from "../components/Kit";
 import { fmtNum, fmtPKR, fmtDate, todayStr } from "../lib/format";
 import { Plus, Boxes } from "lucide-react";
+
+const blankFab = { purchase_date: todayStr(), supplier: "", fabric_type: "", color: "", gsm: "", lot_number: "", quantity: "", rate: "" };
 
 export default function FabricInventory() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ purchase_date: todayStr(), supplier: "", fabric_type: "", color: "", gsm: "", lot_number: "", quantity: "", rate: "" });
+  const [editing, setEditing] = useState(null);
+  const [f, setF] = useState(blankFab);
 
   const { data: purchases, isLoading } = useQuery({ queryKey: ["fabric-purchases"], queryFn: async () => (await api.get("/fabric/purchases")).data });
   const { data: stock } = useQuery({ queryKey: ["fabric-stock"], queryFn: async () => (await api.get("/fabric/stock")).data });
 
-  const create = useMutation({
-    mutationFn: async (p) => (await api.post("/fabric/purchases", p)).data,
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["fabric-purchases"] }); qc.invalidateQueries({ queryKey: ["fabric-stock"] }); qc.invalidateQueries({ queryKey: ["dashboard"] }); toast.success("Purchase recorded"); setOpen(false); },
+  const invalidate = () => { qc.invalidateQueries({ queryKey: ["fabric-purchases"] }); qc.invalidateQueries({ queryKey: ["fabric-stock"] }); qc.invalidateQueries({ queryKey: ["dashboard"] }); };
+  const close = () => { setOpen(false); setEditing(null); setF(blankFab); };
+  const save = useMutation({
+    mutationFn: async (p) => editing ? (await api.put(`/fabric/purchases/${editing}`, p)).data : (await api.post("/fabric/purchases", p)).data,
+    onSuccess: () => { invalidate(); toast.success(editing ? "Purchase updated" : "Purchase recorded"); close(); },
     onError: (e) => toast.error(e.response?.data?.detail || "Failed"),
   });
+  const del = useMutation({
+    mutationFn: async (id) => (await api.delete(`/fabric/purchases/${id}`)).data,
+    onSuccess: () => { invalidate(); toast.success("Purchase deleted"); },
+    onError: (e) => toast.error(e.response?.data?.detail || "Failed"),
+  });
+  const openEdit = (p) => { setEditing(p.id); setF({ purchase_date: (p.purchase_date || "").slice(0, 10), supplier: p.supplier || "", fabric_type: p.fabric_type, color: p.color || "", gsm: p.gsm || "", lot_number: p.lot_number || "", quantity: p.quantity, rate: p.rate }); setOpen(true); };
 
   const submit = () => {
     if (!f.fabric_type) return toast.error("Fabric type required");
-    create.mutate({ ...f, quantity: Number(f.quantity || 0), rate: Number(f.rate || 0) });
+    save.mutate({ ...f, quantity: Number(f.quantity || 0), rate: Number(f.rate || 0) });
   };
 
   const totalStock = (stock || []).reduce((a, s) => a + s.current_stock, 0);
 
   return (
     <div>
-      <PageHeader title="Fabric Inventory" subtitle="Purchases & real-time stock (purchased − consumed)" action={<Btn data-testid="new-fabric-button" onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Add Purchase</Btn>} />
+      <PageHeader title="Fabric Inventory" subtitle="Purchases & real-time stock (purchased − consumed)" action={<Btn data-testid="new-fabric-button" onClick={() => { setF(blankFab); setEditing(null); setOpen(true); }}><Plus className="h-4 w-4" /> Add Purchase</Btn>} />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <StatCard icon={Boxes} label="Current Stock (yds)" value={fmtNum(totalStock)} accent="sky" />
@@ -68,7 +79,7 @@ export default function FabricInventory() {
           {(purchases || []).length === 0 ? <EmptyState icon={Boxes} title="No purchases" /> : (
             <table className="w-full text-sm">
               <thead><tr className="bg-slate-50 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                {["Date", "Supplier", "Fabric", "Color", "GSM", "Lot#", "Qty (yds)", "Rate", "Total"].map((c) => <th key={c} className="py-3 px-4">{c}</th>)}
+                {["Date", "Supplier", "Fabric", "Color", "GSM", "Lot#", "Qty (yds)", "Rate", "Total", ""].map((c) => <th key={c} className="py-3 px-4">{c}</th>)}
               </tr></thead>
               <tbody>
                 {purchases.map((p) => (
@@ -82,6 +93,7 @@ export default function FabricInventory() {
                     <td className="py-3 px-4 font-semibold text-slate-700">{fmtNum(p.quantity)}</td>
                     <td className="py-3 px-4 text-slate-600">Rs.{fmtNum(p.rate)}</td>
                     <td className="py-3 px-4 font-bold text-slate-900">{fmtPKR(p.total_cost)}</td>
+                    <td className="py-3 px-4"><RowActions testId={`fabric-${p.id}`} onEdit={() => openEdit(p)} onDelete={() => window.confirm("Delete this purchase?") && del.mutate(p.id)} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -90,8 +102,8 @@ export default function FabricInventory() {
         </div>
       )}
 
-      <Modal open={open} onClose={() => setOpen(false)} title="Fabric Purchase" wide
-        footer={<><Btn variant="ghost" onClick={() => setOpen(false)}>Cancel</Btn><Btn data-testid="submit-fabric" onClick={submit}>Save</Btn></>}>
+      <Modal open={open} onClose={close} title={editing ? "Edit Fabric Purchase" : "Fabric Purchase"} wide
+        footer={<><Btn variant="ghost" onClick={close}>Cancel</Btn><Btn data-testid="submit-fabric" onClick={submit}>Save</Btn></>}>
         <div className="grid grid-cols-2 gap-4">
           <Field label="Purchase Date"><Input type="date" value={f.purchase_date} onChange={(e) => setF({ ...f, purchase_date: e.target.value })} /></Field>
           <Field label="Supplier"><Input value={f.supplier} onChange={(e) => setF({ ...f, supplier: e.target.value })} /></Field>

@@ -6,7 +6,7 @@ import api from "../lib/api";
 import PageHeader from "../components/PageHeader";
 import LotTimeline from "../components/LotTimeline";
 import { Spinner, EmptyState } from "../components/States";
-import { Modal, Field, Input, Select, Btn, Badge } from "../components/Kit";
+import { Modal, Field, Input, Select, Btn, Badge, RowActions } from "../components/Kit";
 import { fmtNum, fmtDate } from "../lib/format";
 import { Plus, Layers } from "lucide-react";
 
@@ -15,26 +15,42 @@ const blank = { article_id: "", color: "", department: "", sizes: "", planned_qu
 export default function Lots() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(blank);
 
   const { data: lots, isLoading } = useQuery({ queryKey: ["lots"], queryFn: async () => (await api.get("/lots")).data });
   const { data: articles } = useQuery({ queryKey: ["articles"], queryFn: async () => (await api.get("/articles")).data });
 
-  const create = useMutation({
-    mutationFn: async (payload) => (await api.post("/lots", payload)).data,
+  const close = () => { setOpen(false); setEditing(null); setForm(blank); };
+  const save = useMutation({
+    mutationFn: async (payload) => editing ? (await api.put(`/lots/${editing}`, payload)).data : (await api.post("/lots", payload)).data,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["lots"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
-      toast.success("Lot created");
-      setOpen(false);
-      setForm(blank);
+      toast.success(editing ? "Lot updated" : "Lot created");
+      close();
     },
-    onError: (e) => toast.error(e.response?.data?.detail || "Failed to create lot"),
+    onError: (e) => toast.error(e.response?.data?.detail || "Failed to save lot"),
   });
+  const del = useMutation({
+    mutationFn: async (id) => (await api.delete(`/lots/${id}`)).data,
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["lots"] }); qc.invalidateQueries({ queryKey: ["dashboard"] }); toast.success("Lot deleted"); },
+    onError: (e) => toast.error(e.response?.data?.detail || "Failed"),
+  });
+  const openEdit = (lot, e) => {
+    e.preventDefault(); e.stopPropagation();
+    setEditing(lot.id);
+    setForm({ article_id: lot.article_id || "", color: lot.color || "", department: lot.department || "", sizes: (lot.sizes || []).join(", "), planned_quantity: lot.planned_quantity, status: lot.status || "Active" });
+    setOpen(true);
+  };
+  const onDelete = (lot, e) => {
+    e.preventDefault(); e.stopPropagation();
+    if (window.confirm(`Delete ${lot.lot_number}? This removes the lot.`)) del.mutate(lot.id);
+  };
 
   const submit = () => {
     const art = (articles || []).find((a) => a.id === form.article_id);
-    create.mutate({
+    save.mutate({
       article_id: form.article_id,
       article_number: art?.article_number || "",
       article_name: art?.name || "",
@@ -54,7 +70,7 @@ export default function Lots() {
         title="Production Lots"
         subtitle="The heart of production — every run is tracked stage by stage"
         action={
-          <Btn data-testid="new-lot-button" onClick={() => setOpen(true)}>
+          <Btn data-testid="new-lot-button" onClick={() => { setForm(blank); setEditing(null); setOpen(true); }}>
             <Plus className="h-4 w-4" /> New Lot
           </Btn>
         }
@@ -88,9 +104,12 @@ export default function Lots() {
                   {lot.color && <span className="text-xs font-bold text-slate-400">• {lot.color}</span>}
                   {lot.department && <span className="text-xs font-bold text-slate-400">• {lot.department}</span>}
                 </div>
-                <div className="text-right">
-                  <p className="text-xs font-bold text-slate-500">Planned {fmtNum(lot.planned_quantity)} pcs</p>
-                  <p className="text-[11px] text-slate-400">{fmtDate(lot.created_at)}</p>
+                <div className="text-right flex items-center gap-3">
+                  <div>
+                    <p className="text-xs font-bold text-slate-500">Planned {fmtNum(lot.planned_quantity)} pcs</p>
+                    <p className="text-[11px] text-slate-400">{fmtDate(lot.created_at)}</p>
+                  </div>
+                  <RowActions testId={`lot-${lot.lot_number}`} onEdit={(e) => openEdit(lot, e)} onDelete={(e) => onDelete(lot, e)} />
                 </div>
               </div>
               <LotTimeline tracking={lot.tracking} planned={lot.planned_quantity} />
@@ -101,12 +120,12 @@ export default function Lots() {
 
       <Modal
         open={open}
-        onClose={() => setOpen(false)}
-        title="New Production Lot"
+        onClose={close}
+        title={editing ? "Edit Production Lot" : "New Production Lot"}
         footer={
           <>
-            <Btn variant="ghost" onClick={() => setOpen(false)}>Cancel</Btn>
-            <Btn data-testid="submit-lot" onClick={submit} disabled={create.isPending}>Create Lot</Btn>
+            <Btn variant="ghost" onClick={close}>Cancel</Btn>
+            <Btn data-testid="submit-lot" onClick={submit} disabled={save.isPending}>{editing ? "Save Lot" : "Create Lot"}</Btn>
           </>
         }
       >

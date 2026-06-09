@@ -268,7 +268,7 @@ async def update_article(item_id: str, payload: ArticleIn, user: dict = Depends(
 
 
 @api_router.delete("/articles/{item_id}")
-async def delete_article(item_id: str, user: dict = Depends(require_roles("Admin"))):
+async def delete_article(item_id: str, user: dict = Depends(require_roles("Admin", "Store Keeper", "Factory Manager"))):
     await db.articles.delete_one({"id": item_id})
     return {"ok": True}
 
@@ -305,7 +305,7 @@ async def update_vendor(item_id: str, payload: VendorIn, user: dict = Depends(re
 
 
 @api_router.delete("/vendors/{item_id}")
-async def delete_vendor(item_id: str, user: dict = Depends(require_roles("Admin"))):
+async def delete_vendor(item_id: str, user: dict = Depends(require_roles("Admin", "Accountant", "Store Keeper"))):
     await db.vendors.delete_one({"id": item_id})
     return {"ok": True}
 
@@ -896,6 +896,149 @@ async def dashboard(user: dict = Depends(get_current_user)):
         "recent_lots": recent,
     }
 
+# ---------------------------------------------------------------------------
+# Edit / Delete endpoints (manage your own data)
+# ---------------------------------------------------------------------------
+
+PROD_ROLES = ("Admin", "Production Supervisor", "Factory Manager")
+STORE_ROLES = ("Admin", "Store Keeper", "Accountant")
+ACCT_ROLES = ("Admin", "Accountant")
+
+
+# --- Fabric purchases ---
+@api_router.put("/fabric/purchases/{item_id}")
+async def update_fabric_purchase(item_id: str, payload: FabricPurchaseIn, user: dict = Depends(require_roles(*STORE_ROLES))):
+    data = payload.model_dump()
+    data["total_cost"] = round(payload.quantity * payload.rate, 2)
+    await db.fabric_purchases.update_one({"id": item_id}, {"$set": data})
+    return {"ok": True}
+
+
+@api_router.delete("/fabric/purchases/{item_id}")
+async def delete_fabric_purchase(item_id: str, user: dict = Depends(require_roles(*STORE_ROLES))):
+    await db.fabric_purchases.delete_one({"id": item_id})
+    return {"ok": True}
+
+
+# --- Accessory transaction delete ---
+@api_router.delete("/accessories/{item_id}/txn/{txn_id}")
+async def delete_accessory_txn(item_id: str, txn_id: str, user: dict = Depends(require_roles("Admin", "Store Keeper"))):
+    await db.accessory_txns.delete_one({"id": txn_id, "accessory_id": item_id})
+    return {"ok": True}
+
+
+# --- Lots ---
+@api_router.delete("/lots/{item_id}")
+async def delete_lot(item_id: str, user: dict = Depends(require_roles(*PROD_ROLES))):
+    await db.lots.delete_one({"id": item_id})
+    return {"ok": True}
+
+
+# --- Cutting (stock auto-reverts since it is computed) ---
+@api_router.put("/cutting/{item_id}")
+async def update_cutting(item_id: str, payload: CuttingIn, user: dict = Depends(require_roles(*PROD_ROLES))):
+    total_pieces = sum(s.qty for s in payload.size_breakdown)
+    data = payload.model_dump()
+    data["total_pieces"] = total_pieces
+    data["fabric_consumed"] = round(total_pieces * payload.consumption_per_piece, 2)
+    await db.cutting.update_one({"id": item_id}, {"$set": data})
+    return {"ok": True}
+
+
+@api_router.delete("/cutting/{item_id}")
+async def delete_cutting(item_id: str, user: dict = Depends(require_roles(*PROD_ROLES))):
+    await db.cutting.delete_one({"id": item_id})
+    return {"ok": True}
+
+
+# --- Embroidery ---
+@api_router.put("/embroidery/{item_id}")
+async def update_embroidery(item_id: str, payload: EmbroideryIn, user: dict = Depends(require_roles(*PROD_ROLES))):
+    await db.embroidery.update_one({"id": item_id}, {"$set": payload.model_dump()})
+    return {"ok": True}
+
+
+@api_router.delete("/embroidery/{item_id}")
+async def delete_embroidery(item_id: str, user: dict = Depends(require_roles(*PROD_ROLES))):
+    await db.embroidery.delete_one({"id": item_id})
+    return {"ok": True}
+
+
+# --- Stitching (keep linked ledger credit in sync) ---
+@api_router.put("/stitching/{item_id}")
+async def update_stitching(item_id: str, payload: StitchingIn, user: dict = Depends(require_roles(*PROD_ROLES))):
+    earnings = round(payload.completed_qty * payload.piece_rate, 2)
+    data = payload.model_dump()
+    data["earnings"] = earnings
+    await db.stitching.update_one({"id": item_id}, {"$set": data})
+    # Sync the auto ledger credit
+    await db.ledger.delete_many({"ref_id": item_id})
+    if earnings > 0 and payload.worker_id:
+        await db.ledger.insert_one({
+            "id": new_id(), "worker_id": payload.worker_id, "type": "credit",
+            "category": "Production Earnings", "amount": earnings,
+            "note": f"Stitching {payload.completed_qty} pcs @ Rs.{payload.piece_rate}",
+            "ref_id": item_id, "date": payload.date or now_iso(), "created_at": now_iso(),
+        })
+    return {"ok": True}
+
+
+@api_router.delete("/stitching/{item_id}")
+async def delete_stitching(item_id: str, user: dict = Depends(require_roles(*PROD_ROLES))):
+    await db.stitching.delete_one({"id": item_id})
+    await db.ledger.delete_many({"ref_id": item_id})
+    return {"ok": True}
+
+
+# --- Stage entries ---
+@api_router.put("/stages/{item_id}")
+async def update_stage(item_id: str, payload: StageIn, user: dict = Depends(require_roles(*PROD_ROLES))):
+    await db.stage_entries.update_one({"id": item_id}, {"$set": payload.model_dump()})
+    return {"ok": True}
+
+
+@api_router.delete("/stages/{item_id}")
+async def delete_stage(item_id: str, user: dict = Depends(require_roles(*PROD_ROLES))):
+    await db.stage_entries.delete_one({"id": item_id})
+    return {"ok": True}
+
+
+# --- Dispatch ---
+@api_router.put("/dispatch/{item_id}")
+async def update_dispatch(item_id: str, payload: DispatchIn, user: dict = Depends(require_roles("Admin", "Factory Manager", "Store Keeper"))):
+    await db.dispatch.update_one({"id": item_id}, {"$set": payload.model_dump()})
+    return {"ok": True}
+
+
+@api_router.delete("/dispatch/{item_id}")
+async def delete_dispatch(item_id: str, user: dict = Depends(require_roles("Admin", "Factory Manager", "Store Keeper"))):
+    await db.dispatch.delete_one({"id": item_id})
+    return {"ok": True}
+
+
+# --- Expenses ---
+@api_router.put("/expenses/{item_id}")
+async def update_expense(item_id: str, payload: ExpenseIn, user: dict = Depends(require_roles(*ACCT_ROLES))):
+    data = payload.model_dump()
+    data["date"] = payload.date or now_iso()
+    await db.expenses.update_one({"id": item_id}, {"$set": data})
+    return {"ok": True}
+
+
+@api_router.delete("/expenses/{item_id}")
+async def delete_expense(item_id: str, user: dict = Depends(require_roles(*ACCT_ROLES))):
+    await db.expenses.delete_one({"id": item_id})
+    return {"ok": True}
+
+
+# --- Ledger entries ---
+@api_router.delete("/ledger/{item_id}")
+async def delete_ledger(item_id: str, user: dict = Depends(require_roles(*ACCT_ROLES))):
+    await db.ledger.delete_one({"id": item_id})
+    return {"ok": True}
+
+
+
 
 # ---------------------------------------------------------------------------
 
@@ -926,3 +1069,4 @@ async def startup():
 @app.on_event("shutdown")
 async def shutdown_db_client():
     client.close()
+()
