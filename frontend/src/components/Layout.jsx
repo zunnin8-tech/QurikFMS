@@ -36,7 +36,7 @@ export default function Layout({ children }) {
           <Scissors className="h-5 w-5 text-white" />
         </div>
         <div>
-          <p className="font-display text-lg font-extrabold text-white leading-none">StitchFlow</p>
+          <p className="font-display text-lg font-extrabold text-white leading-none">Quirk Apparel</p>
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-400 mt-1">Factory ERP</p>
         </div>
       </div>
@@ -106,7 +106,7 @@ export default function Layout({ children }) {
           <button data-testid="mobile-menu-button" onClick={() => setOpen(true)} className="p-1">
             {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
-          <p className="font-display font-extrabold text-slate-900">StitchFlow</p>
+          <p className="font-display font-extrabold text-slate-900">Quirk Apparel</p>
           <div className="w-8" />
         </header>
         <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-[1600px] w-full mx-auto">{children}</main>

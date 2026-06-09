@@ -25,7 +25,7 @@ export default function Login() {
               <Scissors className="h-6 w-6 text-white" />
             </div>
             <div>
-              <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900">StitchFlow</h1>
+              <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900">Quirk Apparel</h1>
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">Factory ERP</p>
             </div>
           </div>
