@@ -1,0 +1,111 @@
+{
+  "theme": "LIGHT",
+  "archetype": "4 (Swiss & High-Contrast) with Colorful SaaS Accents",
+  "typography": {
+    "fonts": [
+      {
+        "name": "Outfit",
+        "type": "heading",
+        "url": "https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap"
+      },
+      {
+        "name": "Plus Jakarta Sans",
+        "type": "body",
+        "url": "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      }
+    ],
+    "headings": {
+      "h1": "text-4xl sm:text-5xl font-extrabold tracking-tighter text-slate-900",
+      "h2": "text-2xl sm:text-3xl font-bold tracking-tight text-slate-900",
+      "h3": "text-xl sm:text-2xl font-bold tracking-tight text-slate-900",
+      "h4": "text-lg font-semibold tracking-tight text-slate-900"
+    },
+    "body": "text-sm md:text-base text-slate-600 font-medium",
+    "labels": "text-[10px] sm:text-xs font-bold uppercase tracking-[0.2em] text-slate-500"
+  },
+  "colors": {
+    "background": "bg-slate-50",
+    "surface": "bg-white",
+    "sidebar": "bg-[#0A0A0A]",
+    "sidebar_text": "text-slate-400",
+    "sidebar_text_active": "text-white",
+    "primary": {
+      "base": "bg-indigo-600",
+      "hover": "hover:bg-indigo-700",
+      "text": "text-white"
+    },
+    "status": {
+      "success": "bg-emerald-50 text-emerald-700 border-emerald-200",
+      "warning": "bg-amber-50 text-amber-700 border-amber-200",
+      "critical": "bg-rose-50 text-rose-700 border-rose-200",
+      "info": "bg-sky-50 text-sky-700 border-sky-200"
+    }
+  },
+  "spacing_and_layout": {
+    "dashboard_grid": "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6",
+    "card_padding": "p-6",
+    "section_gap": "gap-8",
+    "container": "w-full max-w-full px-4 sm:px-6 lg:px-8",
+    "table_density": "py-3 px-4"
+  },
+  "components": {
+    "card": "bg-white rounded-xl border border-slate-200 shadow-sm",
+    "table": {
+      "container": "w-full overflow-x-auto bg-white rounded-xl border border-slate-200",
+      "header": "bg-slate-50/80 border-b border-slate-200 text-left text-xs font-bold text-slate-500 uppercase tracking-wider py-3 px-4",
+      "row": "border-b border-slate-100 hover:bg-slate-50 transition-colors",
+      "cell": "py-3 px-4 whitespace-nowrap text-sm text-slate-700 font-medium"
+    },
+    "sidebar": "w-64 flex-shrink-0 bg-[#0A0A0A] min-h-screen flex flex-col border-r border-slate-800",
+    "sidebar_link": "flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-colors hover:bg-slate-800 hover:text-white",
+    "sidebar_link_active": "flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold bg-indigo-600 text-white shadow-md",
+    "button": "inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-bold transition-all focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-50",
+    "input": "block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20",
+    "badge": "inline-flex items-center rounded-md px-2 py-1 text-xs font-bold border"
+  },
+  "visual_enhancers": {
+    "shadows": {
+      "card": "shadow-[0_2px_10px_-3px_rgba(0,0,0,0.05)]",
+      "glass": "shadow-[0_8px_32px_rgba(0,0,0,0.12)]"
+    },
+    "borders": "border-slate-200",
+    "radii": {
+      "card": "rounded-xl",
+      "button": "rounded-lg",
+      "badge": "rounded-md"
+    }
+  },
+  "media": {
+    "login_background": {
+      "url": "https://images.unsplash.com/photo-1770196009760-bead9eb10514?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTJ8MHwxfHNlYXJjaHwyfHxnYXJtZW50JTIwbWFudWZhY3R1cmluZyUyMGZhY3Rvcnl8ZW58MHx8fHwxNzgxMDAxNjg1fDA&ixlib=rb-4.1.0&q=85",
+      "description": "Woman inspecting fabric in a factory setting. Use this as a full-cover background on the Google login page with a dark overlay (bg-black/60) and blur (backdrop-blur-sm) to make the login card pop."
+    }
+  },
+  "specific_features": {
+    "lot_tracking_timeline": {
+      "description": "A horizontal stepper showing the current stage of a production lot.",
+      "stages": ["Cutting", "Embroidery", "Stitching", "Clipping", "Packing", "Dispatched"],
+      "styling": "Use a connecting line (`bg-slate-200`). Completed steps get a solid primary color node (`bg-indigo-600`) and text. Current step gets an animated ping or ring (`ring-4 ring-indigo-100`). Future steps are greyed out (`bg-slate-200 text-slate-400`). Inside the timeline card, show piece counts (e.g., '500 pcs') and loss metrics."
+    },
+    "stat_cards": {
+      "layout": "Grid of 4 to 6 cards. Each card has a subtle colored icon background, a large metric (e.g., '1,240'), a label ('Active Lots'), and a trend indicator ('+12% this week' in green).",
+      "icons": "Use lucide-react icons."
+    }
+  },
+  "accessibility_and_testing": {
+    "data_testid_rule": "All interactive and key informational elements MUST include a `data-testid` attribute (e.g., `data-testid=\"login-button\"`, `data-testid=\"lot-stage-cutting\"`).",
+    "contrast": "Ensure text meets APCA standards. Use high contrast for critical data (e.g., PKR amounts)."
+  },
+  "instructions_to_main_agent": [
+    "Ensure all components use .jsx or .js extension. DO NOT use .tsx.",
+    "Implement Google Login screen first using the provided login_background image. The login card should use glassmorphism (backdrop-blur-xl bg-white/80).",
+    "Build the dashboard layout with a fixed sidebar (dark theme: #0A0A0A) and a scrollable main content area (light theme: slate-50).",
+    "Add 'data-testid' to all buttons, links, and major table rows to ensure smooth testing.",
+    "Format all currency values in PKR (Rs.) using robust number formatting.",
+    "Ensure table cells and forms are compact but readable. Use 'text-sm' heavily in tables.",
+    "Import 'Outfit' and 'Plus Jakarta Sans' from Google Fonts in index.html.",
+    "The Production Lot Timeline is the centerpiece. Make it visually engaging, showing stage-by-stage progression with piece counts.",
+    "For icons, use 'lucide-react' as it is the default choice and installed.",
+    "Avoid standard Bootstrap/Shadcn generic looks by applying the typography choices (Outfit for headings) and generous padding (p-6) to cards."
+  ]
+}
