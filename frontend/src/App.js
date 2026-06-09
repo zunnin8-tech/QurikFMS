@@ -1,55 +1,75 @@
-import { useEffect } from "react";
-import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
-import { HOME } from "@/constants/testIds";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { Toaster } from "sonner";
+import { AuthProvider, useAuth } from "./context/AuthContext";
+import AuthCallback from "./components/AuthCallback";
+import Layout from "./components/Layout";
+import { Spinner } from "./components/States";
+import Login from "./pages/Login";
+import Dashboard from "./pages/Dashboard";
+import Lots from "./pages/Lots";
+import LotDetail from "./pages/LotDetail";
+import Cutting from "./pages/Cutting";
+import Stitching from "./pages/Stitching";
+import FabricInventory from "./pages/FabricInventory";
+import Accessories from "./pages/Accessories";
+import Workers from "./pages/Workers";
+import Payroll from "./pages/Payroll";
+import WorkerLedger from "./pages/WorkerLedger";
+import PieceRates from "./pages/PieceRates";
+import Dispatch from "./pages/Dispatch";
+import Expenses from "./pages/Expenses";
+import MasterData from "./pages/MasterData";
+import Users from "./pages/Users";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+function Protected({ children }) {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="min-h-screen flex items-center justify-center"><Spinner label="Loading workspace…" /></div>;
+  if (!user) return <Navigate to="/" replace />;
+  return <Layout>{children}</Layout>;
+}
 
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
+function PublicHome() {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="min-h-screen flex items-center justify-center"><Spinner /></div>;
+  if (user) return <Navigate to="/dashboard" replace />;
+  return <Login />;
+}
 
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
+function AppRouter() {
+  const location = useLocation();
+  if (location.hash?.includes("session_id=")) return <AuthCallback />;
 
   return (
-    <div>
-      <header className="App-header">
-        <a
-          data-testid={HOME.emergentLink}
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
+    <Routes>
+      <Route path="/" element={<PublicHome />} />
+      <Route path="/dashboard" element={<Protected><Dashboard /></Protected>} />
+      <Route path="/lots" element={<Protected><Lots /></Protected>} />
+      <Route path="/lots/:id" element={<Protected><LotDetail /></Protected>} />
+      <Route path="/cutting" element={<Protected><Cutting /></Protected>} />
+      <Route path="/stitching" element={<Protected><Stitching /></Protected>} />
+      <Route path="/fabric" element={<Protected><FabricInventory /></Protected>} />
+      <Route path="/accessories" element={<Protected><Accessories /></Protected>} />
+      <Route path="/workers" element={<Protected><Workers /></Protected>} />
+      <Route path="/payroll" element={<Protected><Payroll /></Protected>} />
+      <Route path="/payroll/:workerId" element={<Protected><WorkerLedger /></Protected>} />
+      <Route path="/piece-rates" element={<Protected><PieceRates /></Protected>} />
+      <Route path="/dispatch" element={<Protected><Dispatch /></Protected>} />
+      <Route path="/expenses" element={<Protected><Expenses /></Protected>} />
+      <Route path="/master-data" element={<Protected><MasterData /></Protected>} />
+      <Route path="/users" element={<Protected><Users /></Protected>} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
-};
+}
 
 function App() {
   return (
-    <div className="App">
+    <AuthProvider>
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
+        <AppRouter />
+        <Toaster position="top-right" richColors />
       </BrowserRouter>
-    </div>
+    </AuthProvider>
   );
 }
 
